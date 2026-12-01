@@ -22,7 +22,9 @@ updates:
 
   # Each Rails version's Gemfile (gemfiles/rails_*/Gemfile, run by CI's
   # "rails" job): its Rails stays the version it tests, so only patch
-  # releases of it are proposed.
+  # releases of it are proposed. Rails 6.1 and 7.0 need Rack 2, so a major
+  # release of Rack or rack-session would bring a newer Rails with it, which
+  # the ignores of Rails alone don't prevent.
   - package-ecosystem: bundler
     directories:
       - /gemfiles/*
@@ -35,3 +37,7 @@ updates:
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: railties
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: rack
+        update-types: ["version-update:semver-major"]
+      - dependency-name: rack-session
+        update-types: ["version-update:semver-major"]
