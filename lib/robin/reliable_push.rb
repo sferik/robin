@@ -53,15 +53,20 @@ module Robin
 
     def size = @mutex.synchronize { @buffer.size }
 
-    # Yields to push +payloads+; buffers them if Redis is unreachable.
+    # Yields to push +payloads+; buffers them if Redis is unreachable. Jobs
+    # too large for Redis are never buffered: it would refuse them every
+    # time, along with every job behind them.
     def push(payloads)
       if @buffer.empty?
         begin
           return yield
         rescue *ERRORS => e
+          check_sizes(payloads)
           @config.logger.warn("Redis unavailable (#{e}); buffering #{payloads.size} job(s) for later")
           Events.emit(@config, "push.buffered", jobs: payloads, error: e)
         end
+      else
+        check_sizes(payloads)
       end
       dropped = @mutex.synchronize { append(payloads) }
       # Reported outside the lock: an error handler may push a job itself.
@@ -126,6 +131,8 @@ module Robin
       @config.statsd&.increment("jobs.recovered.push", count)
       Events.emit(@config, "push.recovered", count: count)
     end
+
+    def check_sizes(payloads) = Client.new(config: @config).check_sizes(payloads)
 
     def push_chunk(chunk) = Client.new(config: @config, pool: @pool).__send__(:raw_push, chunk)
 

@@ -119,6 +119,10 @@ class ConfigTest < Minitest::Test
     assert_equal :milliseconds, c.job_timestamps
   end
 
+  def test_jobs_may_be_as_large_as_redis_takes_by_default
+    assert_equal 536_870_912, Robin::Config.new.max_payload_bytes
+  end
+
   def test_defaults
     c = Robin::Config.new
 

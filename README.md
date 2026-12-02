@@ -224,6 +224,11 @@ Arguments must be JSON-native: strings, numbers, booleans, nil, arrays, and
 hashes with string keys. Robin raises at push time if they aren't. Set
 `config.strict_args = :warn` or `false` to relax this.
 
+A job can be up to 512 MB of JSON, the largest string Redis takes by
+default. Pushing a larger one raises `Robin::Client::PayloadTooLarge`. If
+your Redis has another `proto-max-bulk-len`, set
+`config.max_payload_bytes` to it.
+
 Raise `Robin::Discard` from a job to stop it without retrying.
 
 `timeout:` raises `Robin::Job::Timeout` inside the job. It isn't a

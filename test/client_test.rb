@@ -988,4 +988,63 @@ class ClientTest < RobinTest
   ensure
     Robin::ReliablePush.for(down).instance_variable_get(:@retrier)&.kill
   end
+
+  def push_big(**options) = Client.push("class" => "T", "args" => ["x" * 500], "jid" => "big", **options.transform_keys(&:to_s))
+
+  def test_a_job_may_be_as_large_as_the_limit
+    push_big
+    size = redis("LINDEX", config.key("queue", "default"), 0).bytesize
+    config.max_payload_bytes = size
+    push_big
+
+    assert_equal 2, queue_items.size
+    config.max_payload_bytes = size - 1
+    error = assert_raises(Client::PayloadTooLarge) { push_big }
+
+    assert_equal "T jid=big is too large to push: #{size} bytes of JSON, over the limit of #{size - 1} " \
+      "(config.max_payload_bytes). Pass IDs instead of data.", error.message
+    assert_kind_of Client::ArgumentError, error
+    assert_equal 2, queue_items.size
+  end
+
+  def test_the_size_limit_counts_bytes
+    config.max_payload_bytes = 400
+
+    assert_raises(Client::PayloadTooLarge) { Client.push("class" => "T", "args" => ["\u00e9" * 180]) }
+  end
+
+  def test_a_scheduled_job_too_large_raises
+    config.max_payload_bytes = 400
+
+    assert_raises(Client::PayloadTooLarge) { push_big(at: 60) }
+    assert_empty scheduled
+  end
+
+  def test_a_bulk_push_with_a_job_too_large_sends_nothing
+    config.max_payload_bytes = 400
+
+    assert_raises(Client::PayloadTooLarge) { Client.push_bulk("class" => "T", "args" => [["ok"], ["x" * 500]]) }
+    assert_empty queue_items
+    assert_empty redis("SMEMBERS", config.key("queues"))
+  end
+
+  def test_a_job_too_large_gives_its_lock_back
+    config.max_payload_bytes = 400
+    args = ["x" * 500]
+
+    assert_raises(Client::PayloadTooLarge) { ClientTestJobs::Unique.perform_async(*args) }
+    assert_false Robin::Unique.locked?("ClientTestJobs::Unique", args)
+  end
+
+  def test_check_sizes_allows_for_the_time_enqueued
+    client = Client.new
+    payload = client.normalize({"class" => "T", "args" => [], "jid" => "j"})
+    size = JSON.generate(payload.merge({"enqueued_at" => "0" * 32})).bytesize
+    config.max_payload_bytes = size
+    client.check_sizes([payload])
+    config.max_payload_bytes = size - 1
+
+    assert_raises(Client::PayloadTooLarge) { client.check_sizes([payload]) }
+    refute_includes payload.keys, "enqueued_at"
+  end
 end

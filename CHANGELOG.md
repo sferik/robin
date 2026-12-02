@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `config.max_payload_bytes` (512 MiB by default, as Redis's
+  `proto-max-bulk-len` is): pushing a job whose JSON is larger raises
+  `Robin::Client::PayloadTooLarge`. Redis closes the connection on such a
+  job, which reliable push took for an outage: it buffered the job, and
+  every later push waited behind it.
 - Rails 6.1, 7.0 and 7.1 support for the Rails integration (it needed
   7.2), each tested in CI. The Active Job adapter subclasses Active Job's
   `AbstractAdapter` where there is one (from 7.2). Errors are reported to

@@ -92,6 +92,9 @@ module Robin
     # CRuby.
     JIT_WARMUP = !RUBY_ENGINE.eql?("ruby")
 
+    # The largest string Redis takes (its proto-max-bulk-len), by default.
+    MAX_PAYLOAD_BYTES = 512 * 1024 * 1024
+
     LIFECYCLE_EVENTS = %i[startup ready quiet shutdown leader follower heartbeat exit before_fork fork].freeze
 
     attr_accessor :timeout, :poll_interval, :max_retries, :dead_max_jobs, :dead_timeout,
@@ -99,7 +102,7 @@ module Robin
       :heartbeat_interval, :process_ttl, :max_recoveries, :backtrace_lines,
       :encryption_keys, :max_rate_limit_retries, :statsd, :memory_limit_mb,
       :metrics_retention_days, :reliable_push, :shutdown_requeue, :job_wrapper,
-      :health_bind
+      :health_bind, :max_payload_bytes
 
     # How a job records when it was created, enqueued, failed and retried
     # ("created_at", "enqueued_at", "failed_at" and "retried_at"):
@@ -276,6 +279,7 @@ module Robin
       @dead_max_jobs = 10_000
       @dead_timeout = 180 * 86_400
       @strict_args = :raise
+      @max_payload_bytes = MAX_PAYLOAD_BYTES
       @key_prefix = "robin:"
       @labels = []
       @environment = ENV["APP_ENV"] || ENV["RACK_ENV"] || "development"
