@@ -65,6 +65,7 @@ jobs:
             gem exec sigstore-cli sign "$gem" --bundle "${gem%.gem}.gem.sigstore.json"
           done
       - name: Push gems
+        id: push
         run: |
           for gem in robin-*.gem; do
             gem push "$gem" --attestation "${gem%.gem}.gem.sigstore.json" || {
@@ -86,11 +87,17 @@ jobs:
               sleep 5
             done
           done
+      # The release page, with the version's CHANGELOG section as its notes
+      # (GitHub's own, where it has none), once the gem is pushed, even if
+      # a later step failed.
       - name: Create GitHub release
-        if: matrix.ruby == 'ruby'
+        if: ${{ !cancelled() && steps.push.outcome == 'success' && matrix.ruby == 'ruby' }}
         run: |
           tag_name="$(git describe --tags --abbrev=0)"
-          gh release view "${tag_name}" >/dev/null 2>&1 || \
-            gh release create "${tag_name}" --verify-tag --generate-notes
+          gh release view "$tag_name" >/dev/null 2>&1 && exit 0
+          version="${tag_name#v}"
+          awk -v v="$version" 'index($0, "## [" v "]") == 1 {p = 1; next} p && /^## \[/ {exit} p' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if [ -s "$RUNNER_TEMP/notes.md" ]; then notes=(--notes-file "$RUNNER_TEMP/notes.md"); else notes=(--generate-notes); fi
+          gh release create "$tag_name" --verify-tag --title "$tag_name" "${notes[@]}"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
