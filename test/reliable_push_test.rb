@@ -535,4 +535,29 @@ class ReliablePushTest < RobinTest
 
     assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :>=, 0.05
   end
+
+  def test_a_job_too_large_is_not_buffered_when_redis_is_down
+    config.max_payload_bytes = 10
+    rp = waiting
+
+    assert_raises(Robin::Client::PayloadTooLarge) { rp.push(payloads(1..1)) { raise Robin::Redis::ConnectionError, "down" } }
+    assert_equal 0, rp.size
+    assert_empty log_lines
+    assert_nil retrier(rp)
+  end
+
+  def test_a_job_too_large_is_not_buffered_behind_others
+    rp = waiting
+    down!
+    rp.push(payloads(1..1)) { raise Robin::Redis::ConnectionError, "down" }
+    config.max_payload_bytes = 10
+
+    assert_raises(Robin::Client::PayloadTooLarge) { rp.push(payloads(2..2)) { flunk } }
+    assert_equal 1, rp.size
+    config.max_payload_bytes = Robin::Config::MAX_PAYLOAD_BYTES
+    up!
+    rp.drain
+
+    assert_equal [1], queued_args
+  end
 end

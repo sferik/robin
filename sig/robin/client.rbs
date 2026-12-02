@@ -4,6 +4,12 @@ module Robin
     class ArgumentError < ::ArgumentError
     end
 
+    # A job's JSON is larger than Config#max_payload_bytes.
+    class PayloadTooLarge < ArgumentError
+    end
+
+    ENQUEUED_AT: String
+
     # Client.interceptor: may take over delivery (Robin::Testing keeps jobs
     # in memory); truthy when it handled the push.
     interface _Interceptor
@@ -97,7 +103,15 @@ module Robin
     # Queues the commands pushing +payloads+ into +pipe+.
     def queue_push: (Redis::Pipeline pipe, Array[job_hash] payloads) -> void
 
+    # Raises PayloadTooLarge if any of +payloads+ is too large to push.
+    def check_sizes: (Array[job_hash] payloads) -> void
+
+    # Releases the locks of unique jobs that won't be sent after all.
+    def release_locks: (Array[job_hash] payloads) -> void
+
     private
+
+    def too_large: (job_hash payload, String json) -> bot
 
     def build: (job_hash template, Array[untyped] args, String? jid, time? at) -> job_hash
 

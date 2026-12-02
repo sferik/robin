@@ -63,6 +63,7 @@ module Robin
       # Registers the members, sends the jobs (so none can finish before
       # it's counted), then closes the inner blocks. When the jobs all go
       # straight to the Redis the batches live in, that's one transaction.
+      # If a job is too large to send, nothing is registered or sent.
       def release
         pool = shared_pool
         if pool
@@ -73,10 +74,15 @@ module Robin
             end
           end
         else
+          pushes.each { |client, payloads| client.check_sizes(payloads) }
           by_batch.each { |batch, list| batch.register_all(list) }
           pushes.each { |client, payloads| client.deliver_now(payloads) }
         end
         closes.each(&:close)
+      rescue Client::PayloadTooLarge
+        pushes.each { |client, payloads| client.release_locks(payloads) }
+        discard
+        raise
       end
 
       # Undoes the batches the block created (the held jobs are dropped)
@@ -414,7 +420,12 @@ module Robin
         Thread.current[CONTEXT] = previous
         if hold
           Thread.current[HOLD] = nil
-          completed ? hold.release : hold.discard
+          begin
+            completed ? hold.release : hold.discard
+          rescue Client::PayloadTooLarge
+            close # (does nothing to a batch that was discarded)
+            raise
+          end
           close unless @discarded
         elsif (outer = self.class.hold)
           # (Once the outer block is done.)

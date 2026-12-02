@@ -1418,4 +1418,51 @@ class BatchUnitLevelTest < RobinTest
     assert_true middleware.applies?(nil, {"bid" => 1}, "q")
     assert_false middleware.applies?(nil, {"jid" => "j"}, "q")
   end
+
+  class Locked
+    include Robin::Job
+
+    robin_options unique_for: 60
+  end
+
+  BIG = ["x" * 900].freeze
+
+  # Pushes a job too large, however its batch's jobs are sent.
+  def check_too_large(atomic:, reliable:)
+    config.reliable_push = reliable
+    config.max_payload_bytes = 800
+    b = new_batch
+    push = -> { Robin::Client.new(config: config).push("class" => Locked, "args" => BIG) }
+    if atomic
+      assert_raises(Robin::Client::PayloadTooLarge) { b.jobs(atomic: true, &push) }
+    else
+      b.jobs { assert_raises(Robin::Client::PayloadTooLarge, &push) }
+    end
+
+    assert_nil hash(b.bid)["pending"]
+    assert_false Robin::Unique.locked?(Locked.name, BIG, config: config)
+    assert_empty(queued.reject { |job| job["batch_callback"] })
+    b
+  end
+
+  def test_a_job_too_large_is_not_counted
+    [true, false].each { |reliable| check_too_large(atomic: false, reliable: reliable) }
+  end
+
+  def test_a_job_too_large_undoes_an_atomic_block
+    [true, false].each do |reliable|
+      b = check_too_large(atomic: true, reliable: reliable)
+
+      assert_empty hash(b.bid)
+    end
+  end
+
+  def test_a_job_too_large_closes_a_batch_that_existed
+    b = new_batch
+    b.jobs { Job.perform_async }
+    config.max_payload_bytes = 800
+
+    assert_raises(Robin::Client::PayloadTooLarge) { b.jobs(atomic: true) { Robin::Client.new(config: config).push("class" => Locked, "args" => BIG) } }
+    assert_equal ["1", "0"], hash(b.bid).values_at("pending", "open")
+  end
 end

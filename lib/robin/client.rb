@@ -8,6 +8,13 @@ module Robin
   class Client
     class ArgumentError < ::ArgumentError; end
 
+    # A job's JSON is larger than Config#max_payload_bytes.
+    class PayloadTooLarge < ArgumentError; end
+
+    # Stands in for the time a job is enqueued at when it's measured before
+    # that's known: at least as long as any.
+    ENQUEUED_AT = ("0" * 32).freeze
+
     class << self
       # A callable that may take over delivery (Robin::Testing uses it to
       # keep jobs in memory). It returns truthy when it handled the push.
@@ -309,6 +316,9 @@ module Robin
       else
         raw_push(payloads)
       end
+    rescue PayloadTooLarge
+      release_locks(payloads)
+      raise
     end
 
     def raw_push(payloads)
@@ -325,18 +335,25 @@ module Robin
       Debounce.queue_claims(pipe, payloads)
       now = Robin.now_ms
       due = Robin.epoch_seconds(now)
+      limit = @config.max_payload_bytes
       payloads.group_by { |p| (p.key?("at") && p.fetch("at") > due) ? :later : p.fetch("queue") }.each do |queue, group|
         if queue == :later
           # The score says when; enqueued_at is set when it's moved onto
           # its queue.
-          args = group.flat_map { |p| [p.fetch("at"), Robin.dump_json(p.except("at", "enqueued_at"))] }
+          args = group.flat_map do |p|
+            json = Robin.dump_json(p.except("at", "enqueued_at"))
+            too_large(p, json) if json.bytesize > limit
+            [p.fetch("at"), json]
+          end
           pipe.call("ZADD", @config.key("schedule"), *args)
         else
           enqueued_at = @config.job_timestamp(now)
           entries = group.map do |p|
             p.delete("at")
             p["enqueued_at"] = enqueued_at
-            Robin.dump_json(p)
+            json = Robin.dump_json(p)
+            too_large(p, json) if json.bytesize > limit
+            json
           end
           pipe.call("SADD", @config.key("queues"), queue)
           pipe.call("LPUSH", @config.key("queue", queue), *entries)
@@ -345,7 +362,27 @@ module Robin
       index_jids(pipe, payloads)
     end
 
+    # Raises PayloadTooLarge if #queue_push would for any of +payloads+,
+    # now or later: for jobs to be buffered or counted before they're sent.
+    def check_sizes(payloads)
+      payloads.each do |p|
+        json = Robin.dump_json(p.merge({"enqueued_at" => ENQUEUED_AT}))
+        too_large(p, json) if json.bytesize > @config.max_payload_bytes
+      end
+    end
+
+    # Releases the locks of unique jobs that won't be sent after all.
+    def release_locks(payloads) = payloads.each { |p| Unique.release(@config, p) }
+
     private
+
+    # Refuses a job. (Redis would close the connection on it, which can't
+    # be told from an outage.) Callers compare the sizes themselves, as a
+    # call for each job slows bulk pushes.
+    def too_large(payload, json)
+      raise PayloadTooLarge, "#{payload.fetch("class")} jid=#{payload.fetch("jid")} is too large to push: #{json.bytesize} bytes of " \
+        "JSON, over the limit of #{@config.max_payload_bytes} (config.max_payload_bytes). Pass IDs instead of data."
+    end
 
     # Records each job's queue for Robin::JobLocator (see Config#jid_index).
     def index_jids(pipe, payloads)

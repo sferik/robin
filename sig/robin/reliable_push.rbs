@@ -66,6 +66,8 @@ module Robin
 
     def report_pushed: (Integer count) -> void
 
+    def check_sizes: (Array[job_hash] payloads) -> void
+
     def push_chunk: (Array[job_hash] chunk) -> void
 
     def describe: (Array[job_hash] jobs) -> String

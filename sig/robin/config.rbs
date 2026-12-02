@@ -176,6 +176,12 @@ module Robin
     # Seconds a job stays in the dead set.
     attr_accessor dead_timeout: Integer
 
+    MAX_PAYLOAD_BYTES: Integer
+
+    # The most bytes of JSON a job may be: pushing a larger one raises
+    # Client::PayloadTooLarge.
+    attr_accessor max_payload_bytes: Integer
+
     # What a push with arguments that aren't JSON-native does: raise
     # (:raise, the default), log a warning (:warn), or nothing (false/nil).
     attr_accessor strict_args: :raise | :warn | false | nil
