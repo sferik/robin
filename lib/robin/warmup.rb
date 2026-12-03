@@ -75,12 +75,12 @@ module Robin
 
       def push_bulk(client, conn)
         template = client.normalize({"class" => "Robin::Warmup", "args" => []})
-        payloads = Array.new(JOBS) { client.__send__(:run_middleware, client.__send__(:build, template, ARGS, nil, nil)) }
+        payloads = Array.new(JOBS) { client.__send__(:run_middleware, client.__send__(:build, template, ARGS, nil, nil), "Robin::Warmup") }
         conn.pipelined { |p| client.queue_push(p, payloads) }
       end
 
       def push(client, conn)
-        payload = client.__send__(:invoke_middleware, job(client))
+        payload = client.__send__(:invoke_middleware, job(client), "Robin::Warmup")
         conn.pipelined { |p| client.queue_push(p, [payload]) }
       end
 

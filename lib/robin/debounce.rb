@@ -67,13 +67,13 @@ module Robin
 
       def self.applies?(_job_class, payload, _queue, _redis) = payload.key?("debounce")
 
-      def call(job_class, payload, queue, _redis)
+      def call(_job_class, payload, queue, _redis)
         window = payload["debounce"]
         return yield unless window
 
         at = [payload["at"], Robin.epoch_seconds(Robin.now_ms + Integer(window * 1000))].compact.max
         payload["at"] = at
-        digest = Digest::SHA256.hexdigest(Robin.dump_json([job_class, queue, Unique.canonical(payload.fetch("args"))]))
+        digest = Digest::SHA256.hexdigest(Robin.dump_json([payload.fetch("class"), queue, Unique.canonical(payload.fetch("args"))]))
         # The run time, as the schedule's score, finds the job again.
         token = "#{at}|#{payload.fetch("jid")}"
         # Keep the claim ten minutes past the run time.

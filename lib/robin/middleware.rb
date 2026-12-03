@@ -4,7 +4,8 @@ module Robin
   # Middleware wraps job pushes (client side) and job execution (server
   # side), Rack style.
   #
-  # Client middleware:
+  # Client middleware (+job_class+ is the job's class as the push gave
+  # it: a class, or its name; the payload's "class" is always the name):
   #
   #   class AddTenant
   #     def call(job_class, payload, queue, redis)

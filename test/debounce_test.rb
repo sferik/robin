@@ -51,7 +51,7 @@ class DebounceTest < RobinTest
 
   def test_client_middleware_schedules_and_leaves_its_claim_to_the_push
     before = Robin.now_ms
-    payload = {"args" => [1, {"b" => 1, "a" => 2}], "jid" => "j1", "debounce" => 1000.5004}
+    payload = {"class" => "DebouncedJob", "args" => [1, {"b" => 1, "a" => 2}], "jid" => "j1", "debounce" => 1000.5004}
 
     assert_roundtrips(0) { assert_equal :pushed, client_mw.call("DebouncedJob", payload, "default", nil) { :pushed } }
     assert_kind_of Float, payload["at"]
@@ -127,9 +127,9 @@ class DebounceTest < RobinTest
   end
 
   def test_digest_depends_on_class_queue_and_args
-    a = {"args" => [1], "jid" => "a", "debounce" => 1}
-    b = {"args" => [1], "jid" => "b", "debounce" => 1}
-    c = {"args" => [2], "jid" => "c", "debounce" => 1}
+    a = {"class" => "DebouncedJob", "args" => [1], "jid" => "a", "debounce" => 1}
+    b = {"class" => "DebouncedJob", "args" => [1], "jid" => "b", "debounce" => 1}
+    c = {"class" => "OtherJob", "args" => [2], "jid" => "c", "debounce" => 1}
     client_mw.call("DebouncedJob", a, "default", nil) { nil }
     client_mw.call("DebouncedJob", b, "other", nil) { nil }
     client_mw.call("OtherJob", c, "default", nil) { nil }
@@ -140,7 +140,7 @@ class DebounceTest < RobinTest
 
   def test_an_earlier_explicit_schedule_is_pushed_back
     before = Robin.now_ms
-    payload = {"args" => [1], "jid" => "j", "debounce" => 30, "at" => Robin.epoch_seconds(before + 1_000)}
+    payload = {"class" => "DebouncedJob", "args" => [1], "jid" => "j", "debounce" => 30, "at" => Robin.epoch_seconds(before + 1_000)}
     client_mw.call("DebouncedJob", payload, "default", nil) { nil }
 
     assert_includes Robin.epoch_seconds(before + 30_000)..Robin.epoch_seconds(Robin.now_ms + 30_000), payload["at"]
@@ -148,7 +148,7 @@ class DebounceTest < RobinTest
 
   def test_keeps_a_later_explicit_schedule
     at = Robin.epoch_seconds(Robin.now_ms + 3_600_000)
-    payload = {"args" => [1], "jid" => "j", "debounce" => 30, "at" => at}
+    payload = {"class" => "DebouncedJob", "args" => [1], "jid" => "j", "debounce" => 30, "at" => at}
     client_mw.call("DebouncedJob", payload, "default", nil) { nil }
 
     assert_equal at, payload["at"]

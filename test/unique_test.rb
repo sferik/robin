@@ -102,7 +102,7 @@ class UniqueTest < RobinTest
 
     assert_equal :pushed, client_mw.call("UniqueJob", payload, "default", nil) { :pushed }
     refute payload.key?("unique_digest")
-    already = {"args" => [1], "jid" => "j", "unique_for" => 60, "unique_digest" => "x"}
+    already = {"class" => "UniqueJob", "args" => [1], "jid" => "j", "unique_for" => 60, "unique_digest" => "x"}
 
     assert_equal :pushed, client_mw.call("UniqueJob", already, "default", nil) { :pushed }
     assert_equal "x", already["unique_digest"]
@@ -110,13 +110,13 @@ class UniqueTest < RobinTest
   end
 
   def test_client_middleware_locks_and_suppresses
-    first = {"args" => [1], "jid" => "a", "unique_for" => 60}
+    first = {"class" => "UniqueJob", "args" => [1], "jid" => "a", "unique_for" => 60}
 
     assert_equal :pushed, client_mw.call("UniqueJob", first, "default", nil) { :pushed }
     assert_equal Robin::Unique.digest("UniqueJob", "default", [1]), first["unique_digest"]
     assert_equal "a", lock_owner("UniqueJob", [1])
     assert_in_delta 60_000, lock_ttl("UniqueJob", [1]), 1_000
-    second = {"args" => [1], "jid" => "b", "unique_for" => 60}
+    second = {"class" => "UniqueJob", "args" => [1], "jid" => "b", "unique_for" => 60}
     ran = false
 
     assert_nil client_mw.call("UniqueJob", second, "default", nil) { ran = true }
@@ -137,16 +137,16 @@ class UniqueTest < RobinTest
 
   def test_client_middleware_ttl
     before = Robin.now_ms
-    expiry = lock_expiry { client_mw.call("UniqueJob", {"args" => [2], "jid" => "a", "unique_for" => 0.5}, "default", nil) { :ok } }
+    expiry = lock_expiry { client_mw.call("UniqueJob", {"class" => "UniqueJob", "args" => [2], "jid" => "a", "unique_for" => 0.5}, "default", nil) { :ok } }
 
     assert_includes (before + 500)..(Robin.now_ms + 500), expiry
     at = Robin.now_ms + 3_600_123
-    expiry = lock_expiry { client_mw.call("UniqueJob", {"args" => [4], "jid" => "a", "unique_for" => 60, "at" => Robin.epoch_seconds(at)}, "default", nil) { :ok } }
+    expiry = lock_expiry { client_mw.call("UniqueJob", {"class" => "UniqueJob", "args" => [4], "jid" => "a", "unique_for" => 60, "at" => Robin.epoch_seconds(at)}, "default", nil) { :ok } }
 
     assert_equal at + 60_000, expiry
     past = Robin.epoch_seconds(Robin.now_ms - 3_600_000)
     before = Robin.now_ms
-    expiry = lock_expiry { client_mw.call("UniqueJob", {"args" => [5], "jid" => "a", "unique_for" => 60, "at" => past}, "default", nil) { :ok } }
+    expiry = lock_expiry { client_mw.call("UniqueJob", {"class" => "UniqueJob", "args" => [5], "jid" => "a", "unique_for" => 60, "at" => past}, "default", nil) { :ok } }
 
     assert_includes (before + 60_000)..(Robin.now_ms + 60_000), expiry
   end
@@ -154,7 +154,7 @@ class UniqueTest < RobinTest
   # Nothing to lock: no round trip.
   def test_client_middleware_zero_or_negative_ttl_does_not_lock
     [0, -1, 0.0, nil].each do |ttl|
-      payload = {"args" => [3], "jid" => "a", "unique_for" => ttl}
+      payload = {"class" => "UniqueJob", "args" => [3], "jid" => "a", "unique_for" => ttl}
       pool = recording_pool { assert_equal :ok, client_mw.call("UniqueJob", payload, "default", nil) { :ok } }
 
       assert_empty pool.recorders
@@ -169,7 +169,7 @@ class UniqueTest < RobinTest
   end
 
   def test_client_middleware_releases_when_later_middleware_halts
-    payload = {"args" => [6], "jid" => "a", "unique_for" => 60}
+    payload = {"class" => "UniqueJob", "args" => [6], "jid" => "a", "unique_for" => 60}
 
     assert_nil client_mw.call("UniqueJob", payload, "default", nil) { nil }
     refute Robin::Unique.locked?("UniqueJob", [6])
@@ -178,8 +178,8 @@ class UniqueTest < RobinTest
   def test_client_middleware_logs_suppressed_duplicates
     log = StringIO.new
     config.logger = Logger.new(log, level: Logger::DEBUG)
-    client_mw.call("UniqueJob", {"args" => [7], "jid" => "a", "unique_for" => 60}, "default", nil) { :ok }
-    client_mw.call("UniqueJob", {"args" => [7], "jid" => "b", "unique_for" => 60}, "default", nil) { :ok }
+    client_mw.call("UniqueJob", {"class" => "UniqueJob", "args" => [7], "jid" => "a", "unique_for" => 60}, "default", nil) { :ok }
+    client_mw.call("UniqueJob", {"class" => "UniqueJob", "args" => [7], "jid" => "b", "unique_for" => 60}, "default", nil) { :ok }
 
     assert_includes log.string, "suppressed duplicate UniqueJob [7]; locked by a\n"
   end
@@ -197,7 +197,7 @@ class UniqueTest < RobinTest
   end
 
   def locked_payload(args, **extra)
-    payload = {"args" => args, "jid" => "j1", "unique_for" => 60}.merge(extra.transform_keys(&:to_s))
+    payload = {"class" => "UniqueJob", "args" => args, "jid" => "j1", "unique_for" => 60}.merge(extra.transform_keys(&:to_s))
     client_mw.call("UniqueJob", payload, "default", nil) { :ok }
     payload
   end

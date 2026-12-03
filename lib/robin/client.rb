@@ -156,7 +156,7 @@ module Robin
       # Inside a batch's +jobs+ block, the job joins the batch as it's sent
       # (see Batch.holding).
       payload = Batch.holding do
-        pushed = invoke_middleware(normalized)
+        pushed = invoke_middleware(normalized, item.fetch("class"))
         deliver([pushed]) if pushed
         pushed
       end
@@ -193,7 +193,7 @@ module Robin
       # Inside a batch's +jobs+ block, the jobs join the batch together.
       payloads = Batch.holding do
         # Their unique locks are taken together too.
-        Unique.claiming(middleware, built) { built.map { |payload| run_middleware(payload) } }
+        Unique.claiming(middleware, built) { built.map { |payload| run_middleware(payload, base.fetch("class")) } }
           .tap { |list| deliver(list.compact) }
       end
       payloads.map { |p| p&.fetch("jid") }
@@ -252,15 +252,16 @@ module Robin
     end
 
     # The job as client middleware leaves it, or nil if it stopped it.
-    def run_middleware(payload)
+    def run_middleware(payload, job_class)
       check_args(payload) if @config.strict_args
-      invoke_middleware(payload)
+      invoke_middleware(payload, job_class)
     end
 
-    # (A middleware that returns false, rather than nil, stopped the push
-    # too.)
-    def invoke_middleware(payload)
-      (middleware.invoke(payload.fetch("class"), payload, payload.fetch("queue"), redis_pool) { payload } || nil)
+    # Client middleware gets the job's class as the push gave it (a class,
+    # or its name; the payload has the name). A middleware that returns
+    # false, rather than nil, stopped the push too.
+    def invoke_middleware(payload, job_class)
+      (middleware.invoke(job_class, payload, payload.fetch("queue"), redis_pool) { payload } || nil)
         .tap { |result| Debounce.carry(payload, result) }
     end
 

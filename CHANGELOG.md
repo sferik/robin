@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Robin::Job::Timeout` is now `Robin::JobTimeout`. Inside a job class,
   `Timeout` named Robin's exception rather than Ruby's `Timeout`
   module, so a job that rescued `Timeout::Error` failed to load.
+- Client middleware gets the job's class as the push gave it: the class
+  itself, or its name (it always got the name). The payload's `"class"`
+  is the name, as before.
 
 ### Fixed
 

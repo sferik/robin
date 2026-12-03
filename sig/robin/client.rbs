@@ -115,9 +115,9 @@ module Robin
 
     def build: (job_hash template, Array[untyped] args, String? jid, time? at) -> job_hash
 
-    def run_middleware: (job_hash payload) -> job_hash?
+    def run_middleware: (job_hash payload, untyped job_class) -> job_hash?
 
-    def invoke_middleware: (job_hash payload) -> job_hash?
+    def invoke_middleware: (job_hash payload, untyped job_class) -> job_hash?
 
     def schedule: (job_hash payload, Float at) -> void
 

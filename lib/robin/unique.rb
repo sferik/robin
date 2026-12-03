@@ -124,7 +124,7 @@ module Robin
       def call(job_class, payload, queue, _redis)
         return yield unless Unique.lockable?(payload)
 
-        digest, key, won = Thread.current[CLAIMS]&.delete(payload) || claim(job_class, payload, queue)
+        digest, key, won = Thread.current[CLAIMS]&.delete(payload) || claim(payload.fetch("class"), payload, queue)
         unless won
           logger.debug { "suppressed duplicate #{job_class} #{payload.fetch("args")}; locked by #{redis { |c| c.call("GET", key) }}" }
           return

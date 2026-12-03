@@ -562,6 +562,27 @@ class ClientTest < RobinTest
     assert_equal [%w[args class created_at enqueued_at jid queue retry]] * 2, queue_items.map { |i| i.keys.sort }
   end
 
+  # Client middleware gets the job's class as the push gave it: the class
+  # itself, or its name.
+  class SeenClass
+    SEEN = []
+
+    def call(job_class, payload, _queue, _redis)
+      SEEN << [job_class, payload.fetch("class")]
+      yield
+    end
+  end
+
+  def test_middleware_gets_the_class_as_given
+    SeenClass::SEEN.clear
+    config.client_middleware { |c| c.add SeenClass }
+    Client.new.push("class" => ClientTest, "args" => [])
+    Client.new.push("class" => "ClientTest", "args" => [])
+    Client.new.push_bulk("class" => ClientTest, "args" => [[1]])
+
+    assert_equal [[ClientTest, "ClientTest"], %w[ClientTest ClientTest], [ClientTest, "ClientTest"]], SeenClass::SEEN
+  end
+
   # A middleware that returns false stops the push, as one returning nil
   # does.
   def test_a_middleware_returning_false_stops_the_push
