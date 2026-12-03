@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "test_helper"
+require "timeout"
 
 module JobTestJobs
   # Has a payload of its own, as an app's jobs may.
@@ -10,6 +11,15 @@ module JobTestJobs
     attr_accessor :payload
 
     def perform(*args) = [payload, args, robin_payload.fetch("class")]
+  end
+
+  # Names Ruby's Timeout in its body, as jobs that rescue it do.
+  class RescuesTimeout
+    include Robin::Job
+
+    TIMEOUT_ERROR = Timeout::Error
+
+    def perform = nil
   end
 
   class Plain
@@ -65,6 +75,10 @@ class JobTest < RobinTest
 
     assert_same capsule, seen
     assert_nil JobTestJobs::Plain.new.capsule
+  end
+
+  def test_timeout_in_a_job_class_is_rubys
+    assert_same ::Timeout::Error, JobTestJobs::RescuesTimeout::TIMEOUT_ERROR
   end
 
   def test_include

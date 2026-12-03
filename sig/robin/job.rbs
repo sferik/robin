@@ -1,4 +1,8 @@
 module Robin
+  # Raised inside a job that runs past its +timeout+.
+  class JobTimeout < Exception
+  end
+
   # A time to run a job at: a delay in seconds, epoch seconds or
   # milliseconds, a Time, or anything with #to_time (a Date) or #to_f (an
   # ActiveSupport::Duration).
@@ -22,10 +26,6 @@ module Robin
   #     def perform(image_id, size) = ...
   #   end
   module Job
-    # Raised inside a job that runs past its +timeout+.
-    class Timeout < Exception
-    end
-
     # A Robin::Job::ClassMethods#robin_retry_in block: seconds, :discard,
     # :kill, or nil for the default backoff.
     type retry_in = ^(Integer count, Exception error, job_hash payload) -> (seconds | :discard | :kill | nil)

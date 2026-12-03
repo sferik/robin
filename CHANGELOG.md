@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `Robin::Job::Timeout` is now `Robin::JobTimeout`. Inside a job class,
+  `Timeout` named Robin's exception rather than Ruby's `Timeout`
+  module, so a job that rescued `Timeout::Error` failed to load.
+
 ## [0.2.0] - 2026-12-02
 
 ### Added

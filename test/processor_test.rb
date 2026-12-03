@@ -819,11 +819,11 @@ class ProcessorTest < RobinTest
 
     # (Under the job's 5 seconds, so it was cut off, with room for a slow machine.)
     assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 4
-    assert_equal "Robin::Job::Timeout", JSON.parse(redis("ZRANGE", config.key("retry"), 0, -1).first)["error_class"]
+    assert_equal "Robin::JobTimeout", JSON.parse(redis("ZRANGE", config.key("retry"), 0, -1).first)["error_class"]
   end
 
   def test_job_timeout_subclasses_are_recorded_too
-    sub = Class.new(Robin::Job::Timeout)
+    sub = Class.new(Robin::JobTimeout)
     job_class = Class.new do
       include Robin::Job
 
@@ -838,14 +838,14 @@ class ProcessorTest < RobinTest
   end
 
   def test_job_timeout_is_not_a_standard_error
-    refute_includes Robin::Job::Timeout.ancestors, StandardError
+    refute_includes Robin::JobTimeout.ancestors, StandardError
     item = job(ProcessorTestJobs::Forgiving, 5, timeout: 0.05)
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     # The worker records the failure and carries on (process returns).
     process(item)
 
     assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 2
-    assert_equal "Robin::Job::Timeout", JSON.parse(redis("ZRANGE", config.key("retry"), 0, -1).first)["error_class"]
+    assert_equal "Robin::JobTimeout", JSON.parse(redis("ZRANGE", config.key("retry"), 0, -1).first)["error_class"]
   end
 
   def test_timeout_string_values_are_seconds

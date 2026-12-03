@@ -1,6 +1,15 @@
 # frozen_string_literal: true
 
 module Robin
+  # Raised inside a job that runs past its +timeout+. Not a
+  # StandardError, so a job's own `rescue => e` can't swallow it and run
+  # on. Like any Timeout.timeout, it can strike anywhere: inside an
+  # ensure block, or halfway through talking to a database, leaving
+  # connections or state half-updated. Prefer timeouts on the slow
+  # operations themselves, and treat this as a last resort. (It's outside
+  # Job, so a job class's own Timeout is still Ruby's.)
+  class JobTimeout < Exception; end # rubocop:disable Lint/InheritException
+
   # Include in a class to make it a Robin job.
   #
   #   class Thumbnail
@@ -27,19 +36,11 @@ module Robin
   # unique_until:: :start or :success (default) - when the lock is released
   # debounce::   seconds; later pushes with the same args replace earlier ones
   # encrypt::    true to encrypt arguments at rest
-  # timeout::    seconds the job may run before a Robin::Job::Timeout is raised
+  # timeout::    seconds the job may run before a Robin::JobTimeout is raised
   # log_level::  level of the job's start/done/fail lines (default :info)
   # logging::    false to leave those lines out
   # profile::    true or a label to profile the run (see Robin::Profiler)
   module Job
-    # Raised inside a job that runs past its +timeout+. Not a
-    # StandardError, so a job's own `rescue => e` can't swallow it and run
-    # on. Like any Timeout.timeout, it can strike anywhere: inside an
-    # ensure block, or halfway through talking to a database, leaving
-    # connections or state half-updated. Prefer timeouts on the slow
-    # operations themselves, and treat this as a last resort.
-    class Timeout < Exception; end # rubocop:disable Lint/InheritException
-
     @inclusion_checks = []
 
     class << self

@@ -231,7 +231,7 @@ your Redis has another `proto-max-bulk-len`, set
 
 Raise `Robin::Discard` from a job to stop it without retrying.
 
-`timeout:` raises `Robin::Job::Timeout` inside the job. It isn't a
+`timeout:` raises `Robin::JobTimeout` inside the job. It isn't a
 `StandardError`, so a job's own `rescue => e` can't swallow it. Like any
 `Timeout.timeout`, though, it can interrupt the job anywhere, even inside
 an `ensure` block or halfway through a database call. Put timeouts on the

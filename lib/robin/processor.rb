@@ -186,7 +186,7 @@ module Robin
         # Errors a job may raise (and its timeout) are recorded; anything
         # more severe (e.g. a signal) is recorded and then takes the worker
         # down with it.
-        raise unless e.is_a?(StandardError) || e.is_a?(ScriptError) || e.is_a?(Job::Timeout)
+        raise unless e.is_a?(StandardError) || e.is_a?(ScriptError) || e.is_a?(JobTimeout)
       ensure
         elapsed_ms = ((monotonic - start) * 1000).round(1)
         @manager.work_finished(self, payload, elapsed_ms, ok)
@@ -283,7 +283,7 @@ module Robin
       args = payload["args"]
       interruptible do
         if (limit = payload["timeout"])
-          Timeout.timeout(limit.to_f, Job::Timeout) { job.perform(*args) }
+          Timeout.timeout(limit.to_f, JobTimeout) { job.perform(*args) }
         else
           job.perform(*args)
         end
