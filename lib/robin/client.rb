@@ -257,8 +257,10 @@ module Robin
       invoke_middleware(payload)
     end
 
+    # (A middleware that returns false, rather than nil, stopped the push
+    # too.)
     def invoke_middleware(payload)
-      middleware.invoke(payload.fetch("class"), payload, payload.fetch("queue"), redis_pool) { payload }
+      (middleware.invoke(payload.fetch("class"), payload, payload.fetch("queue"), redis_pool) { payload } || nil)
         .tap { |result| Debounce.carry(payload, result) }
     end
 

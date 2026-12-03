@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Timeout` named Robin's exception rather than Ruby's `Timeout`
   module, so a job that rescued `Timeout::Error` failed to load.
 
+### Fixed
+
+- A client middleware that returns `false` stops the push, as one that
+  returns `nil` does. Robin raised a `NoMethodError` on it.
+
 ## [0.2.0] - 2026-12-02
 
 ### Added

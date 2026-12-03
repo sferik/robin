@@ -562,6 +562,17 @@ class ClientTest < RobinTest
     assert_equal [%w[args class created_at enqueued_at jid queue retry]] * 2, queue_items.map { |i| i.keys.sort }
   end
 
+  # A middleware that returns false stops the push, as one returning nil
+  # does.
+  def test_a_middleware_returning_false_stops_the_push
+    stopper = Class.new { define_method(:call) { |_klass, payload, _queue, _redis, &blk| (payload["args"] != ["stop"]) && blk.call } }
+    config.client_middleware { |c| c.add stopper }
+
+    assert_nil Client.new.push("class" => "Thing", "args" => ["stop"])
+    assert_equal [nil, String], Client.new.push_bulk("class" => "Thing", "args" => [["stop"], ["go"]]).map { |jid| jid && String }
+    assert_equal [["go"]], queue_items.map { |i| i["args"] }
+  end
+
   def test_push_bulk_middleware_can_stop_some_jobs
     config.client_middleware { |c| c.add halting_middleware { |p| p["args"] != [2] } }
     jids = Client.new.push_bulk("class" => "Thing", "args" => [[1], [2], [3]])
