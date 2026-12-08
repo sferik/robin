@@ -2,6 +2,8 @@ name: Frontend mutation testing
 
 on:
   push:
+    branches: ["**", "!dependabot/**"]
+    tags: ["**"]
     paths:
       - "web/**"
       - ".github/workflows/frontend-mutation.yml"

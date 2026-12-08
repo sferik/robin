@@ -2,6 +2,8 @@ name: Frontend tests
 
 on:
   push:
+    branches: ["**", "!dependabot/**"]
+    tags: ["**"]
     paths:
       - "web/**"
       - "assets/**"

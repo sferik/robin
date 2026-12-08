@@ -2,6 +2,8 @@ name: Frontend lint
 
 on:
   push:
+    branches: ["**", "!dependabot/**"]
+    tags: ["**"]
     paths:
       - "web/**"
       - ".github/workflows/frontend-lint.yml"
