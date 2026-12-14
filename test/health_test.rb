@@ -198,7 +198,7 @@ class HealthServerTest < Minitest::Test
   end
 
   def test_too_many_silent_clients_hang_up_the_one_waiting_longest
-    first, second, *rest = Array.new(Robin::HealthServer::MAX_WAITING + 1) { Socket.tcp("127.0.0.1", @server.port) }
+    first, second, *rest = Array.new(Robin::HealthServer::MAX_WAITING + 1) { connect(@server.port) }
 
     assert first.wait_readable(0.5)
     assert_equal "", first.read
@@ -274,4 +274,19 @@ class HealthServerTest < Minitest::Test
   private
 
   def monotonic = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+  # Connects, trying again while the listen queue is full: JRuby's is 50
+  # long, and Windows refuses a connection past it rather than let the
+  # client retry.
+  def connect(port)
+    tries = 0
+    begin
+      Socket.tcp("127.0.0.1", port)
+    rescue Errno::ECONNREFUSED
+      raise if (tries += 1) > 50
+
+      sleep 0.01
+      retry
+    end
+  end
 end
