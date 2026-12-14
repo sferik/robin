@@ -50,14 +50,15 @@ GEM
     csv (3.3.7)
     diff-lcs (2.1.0)
     drb (2.2.3)
-    duel (0.3.2)
+    duel (0.4.0)
       fiddle (~> 1.1)
-    duel-gvl (0.3.2)
-      duel (~> 0.3.0)
-    duel-redis (0.3.2)
-      duel (~> 0.3.2)
-    duel-retained (0.3.2)
-      duel (~> 0.3.0)
+      prism (>= 1, < 3)
+    duel-gvl (0.4.0)
+      duel (~> 0.4)
+    duel-redis (0.4.0)
+      duel (~> 0.4)
+    duel-retained (0.4.0)
+      duel (~> 0.4)
     erb (6.0.7)
     erubi (1.13.1)
     ffi (1.17.4)
@@ -302,10 +303,10 @@ PLATFORMS
 
 DEPENDENCIES
   activejob (~> 8.1.0, >= 8.1.4)
-  duel (~> 0.3.2)
-  duel-gvl (~> 0.3.2)
-  duel-redis (~> 0.3.2)
-  duel-retained (~> 0.3.2)
+  duel (~> 0.4.0)
+  duel-gvl (~> 0.4.0)
+  duel-redis (~> 0.4.0)
+  duel-retained (~> 0.4.0)
   minitest
   minitest-memory (>= 1.1.1)
   minitest-strict
@@ -346,10 +347,10 @@ CHECKSUMS
   csv (3.3.7) sha256=15a3f16f6628da8664d455eb634e7f22031bcf53044923caf56975109e71b9f8
   diff-lcs (2.1.0) sha256=dbb79800bf020b1c864a045e12fae8901b4986559f4078b79fe0541975506a7a
   drb (2.2.3) sha256=0b00d6fdb50995fe4a45dea13663493c841112e4068656854646f418fda13373
-  duel (0.3.2) sha256=109220bd29984eb77ed15036698b2edd080c6407198cf97ee495332ccdf05d6b
-  duel-gvl (0.3.2) sha256=2ff06f92d90f5901e298888f72546541815b76d8bb824b4be0f7842615273136
-  duel-redis (0.3.2) sha256=11b7564297c360ca251085bc351210da08082d900a270f85d34731755eeee535
-  duel-retained (0.3.2) sha256=52f708105d10e3279e4bbe1c7eda9c402cfbef5d1f7df188c549c45267b106e1
+  duel (0.4.0) sha256=adaef9388445fdfc1aa048d657cccd8ad23216e81f8a3471bdd1f1422aeb3df6
+  duel-gvl (0.4.0) sha256=8eebbfe1c8f6ae61b902dd7f1d28a5f8cfe3f3b5185cd93243caa1fcd622e096
+  duel-redis (0.4.0) sha256=51d28762533dbc48b598d5b3e206757c3ad4a990841349ff10b0dfe2d6fad858
+  duel-retained (0.4.0) sha256=bda1649e7dd6e49a9c606800be83fb1b1320ead6fc906912ff8b417f15085e90
   erb (6.0.7) sha256=c5ca6dc25b0ef974a44dc8f59fe847577122483b1968a38dec305c60bf91ee92
   erubi (1.13.1) sha256=a082103b0885dbc5ecf1172fede897f9ebdb745a4b97a5e8dc63953db1ee4ad9
   ffi (1.17.4) sha256=bcd1642e06f0d16fc9e09ac6d49c3a7298b9789bcb58127302f934e437d60acf
