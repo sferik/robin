@@ -198,6 +198,10 @@ class HealthServerTest < Minitest::Test
   end
 
   def test_too_many_silent_clients_hang_up_the_one_waiting_longest
+    # A long read timeout, so only the limit hangs up on anyone, however
+    # slowly the clients connect.
+    @server.stop
+    @server = Robin::HealthServer.new(@launcher, port: 0, bind: "127.0.0.1", read_timeout: 30)
     first, second, *rest = Array.new(Robin::HealthServer::MAX_WAITING + 1) { connect(@server.port) }
 
     assert first.wait_readable(0.5)

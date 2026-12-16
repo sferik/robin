@@ -24,8 +24,11 @@ module Robin
     # The port listened on (assigned by the OS when given 0).
     attr_reader :port
 
-    def initialize(launcher, port:, bind:)
+    # +read_timeout+ is how long, in seconds, a client may wait before
+    # sending its request.
+    def initialize(launcher, port:, bind:, read_timeout: READ_TIMEOUT)
       @launcher = launcher
+      @read_timeout = read_timeout
       @server = TCPServer.new(bind, port)
       @port = @server.local_address.ip_port
       # #stop closes the writer to wake the thread: closing the server
@@ -94,7 +97,7 @@ module Robin
       client = @server.accept_nonblock(exception: false)
       return if client == :wait_readable
 
-      waiting[client] = now + READ_TIMEOUT
+      waiting[client] = now + @read_timeout
       return unless waiting.size > MAX_WAITING
 
       # (There are clients waiting: the one just added, at least.)

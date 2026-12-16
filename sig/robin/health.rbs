@@ -10,6 +10,7 @@ module Robin
     MAX_WAITING: Integer
 
     @launcher: Launcher
+    @read_timeout: Numeric
     @server: TCPServer
     @thread: Thread
     @wake: IO
@@ -18,7 +19,7 @@ module Robin
     # The port listened on (assigned by the OS when given 0).
     attr_reader port: Integer
 
-    def initialize: (Launcher launcher, port: Integer, bind: String) -> void
+    def initialize: (Launcher launcher, port: Integer, bind: String, ?read_timeout: Numeric) -> void
 
     def stop: () -> void
 
