@@ -831,8 +831,13 @@ class WebApiTest < RobinTest
 
   def test_metrics
     record_metrics
-    get "/robin/api/metrics", minutes: 7
-    expected = Robin::Metrics::Query.new(config).recent(minutes: 7)
+    expected = nil
+    loop do # retry if the minute rolls over between the request and the expectation
+      minute = Robin::Metrics.minute_stamp(Time.now)
+      get "/robin/api/metrics", minutes: 7
+      expected = Robin::Metrics::Query.new(config).recent(minutes: 7)
+      break if Robin::Metrics.minute_stamp(Time.now) == minute
+    end
 
     assert_json_response 200, JSON.parse(JSON.generate(expected.merge("minutes" => 7, "deploys" => [])))
     get "/robin/api/metrics"
