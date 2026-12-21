@@ -29,6 +29,14 @@ jobs:
         ruby: ["3.3", "3.4", "4.0", "ruby-head", "jruby-10.0", "jruby-10.1", "jruby-head", "truffleruby-head"]
         exclude:
           - { os: windows-latest, ruby: truffleruby-head } # (TruffleRuby has no Windows build)
+          # GitHub runs only a few macOS jobs at once for the whole account, so
+          # macOS runs 3.4, 4.0 and JRuby 10.1 alone. The rest still run on
+          # Linux, and all but TruffleRuby on Windows too.
+          - { os: macos-latest, ruby: "3.3" }
+          - { os: macos-latest, ruby: ruby-head }
+          - { os: macos-latest, ruby: jruby-10.0 }
+          - { os: macos-latest, ruby: jruby-head }
+          - { os: macos-latest, ruby: truffleruby-head }
     env:
       ADVISORY: ${{ endsWith(matrix.ruby, '-head') }}
       # Coverage is held to 100% on Linux (see the coverage job). Windows
