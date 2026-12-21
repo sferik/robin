@@ -86,9 +86,9 @@ module Robin
       # the poison pills among them (in one round trip) and runs the
       # recovery handlers. Returns how many jobs each reply had.
       def settle(config, conn, results)
-        jobs = results.flat_map do |done, count|
+        jobs = results.flat_map do |done, count| # steep:ignore FalseAssertion
           # (RECOVER's reply is pairs, so each_slice(2) never yields a nil raw.)
-          done.each_slice(2).map { |status, raw| [status == "dead", raw, count] } # steep:ignore BlockBodyTypeMismatch
+          done.each_slice(2).map { |status, raw| [status == "dead", raw, count] }
         end #: Array[[bool, String, bool?]]
         poison = jobs.select(&:first).map { |_dead, raw, _count| raw }
         mark_poison(config, conn, poison) unless poison.empty?
