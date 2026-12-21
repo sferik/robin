@@ -28,7 +28,8 @@ updates:
       web:
         patterns: ["*"]
 
-  # The main Gemfile.
+  # The main Gemfile. Its minor and patch updates come as one pull
+  # request, and each major update as one of its own.
   - package-ecosystem: bundler
     directory: /
     schedule:
@@ -37,6 +38,10 @@ updates:
       default-days: 7
     allow:
       - dependency-type: all
+    groups:
+      gems:
+        update-types: [minor, patch]
+        patterns: ["*"]
 
   # Each Rails version's Gemfile (gemfiles/rails_*/Gemfile, run by CI's
   # "rails" job): its Rails stays the version it tests, so only patch
@@ -69,6 +74,8 @@ updates:
 
   # Rails 6.1 also needs concurrent-ruby before 1.3.5 (see its Gemfile), so
   # its Gemfile has an entry of its own: entries can't share a directory.
+  # Like the main Gemfile, its minor and patch updates come as one pull
+  # request.
   - package-ecosystem: bundler
     directory: /gemfiles/rails_6.1
     schedule:
@@ -77,6 +84,10 @@ updates:
       default-days: 7
     allow:
       - dependency-type: all
+    groups:
+      rails-6.1-gems:
+        update-types: [minor, patch]
+        patterns: ["*"]
     ignore:
       - dependency-name: activejob
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
