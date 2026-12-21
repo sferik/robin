@@ -2,7 +2,8 @@ version: 2
 
 updates:
   # The actions every workflow uses, and the composite actions in
-  # .github/actions/.
+  # .github/actions/. An update to one action comes as one pull request
+  # for all of these, not one each.
   - package-ecosystem: github-actions
     directories:
       - /
@@ -11,6 +12,9 @@ updates:
       interval: daily
     cooldown:
       default-days: 7
+    groups:
+      actions:
+        group-by: dependency-name
 
   # The main Gemfile.
   - package-ecosystem: bundler
