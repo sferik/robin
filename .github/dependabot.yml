@@ -16,8 +16,9 @@ updates:
       actions:
         group-by: dependency-name
 
-  # The web UI's packages (web/package.json and web/bun.lock), all in one
-  # pull request.
+  # The web UI's packages (web/package.json and web/bun.lock). Their minor
+  # and patch updates come as one pull request, and each major update as one
+  # of its own.
   - package-ecosystem: bun
     directory: /web
     schedule:
@@ -26,6 +27,7 @@ updates:
       default-days: 7
     groups:
       web:
+        update-types: [minor, patch]
         patterns: ["*"]
 
   # The main Gemfile. Its minor and patch updates come as one pull
