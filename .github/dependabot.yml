@@ -35,6 +35,8 @@ updates:
       interval: daily
     cooldown:
       default-days: 7
+    allow:
+      - dependency-type: all
 
   # Each Rails version's Gemfile (gemfiles/rails_*/Gemfile, run by CI's
   # "rails" job): its Rails stays the version it tests, so only patch
@@ -50,6 +52,8 @@ updates:
       interval: daily
     cooldown:
       default-days: 7
+    allow:
+      - dependency-type: all
     groups:
       rails-gemfiles:
         group-by: dependency-name
@@ -71,6 +75,8 @@ updates:
       interval: daily
     cooldown:
       default-days: 7
+    allow:
+      - dependency-type: all
     ignore:
       - dependency-name: activejob
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
