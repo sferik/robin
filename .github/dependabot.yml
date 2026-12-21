@@ -59,10 +59,13 @@ updates:
 
   # Each Rails version's Gemfile (gemfiles/rails_*/Gemfile, run by CI's
   # "rails" job): its Rails stays the version it tests, so only patch
-  # releases of it are proposed. Rails 6.1 and 7.0 need Rack 2, so a major
-  # release of Rack or rack-session would bring a newer Rails with it, which
-  # the ignores of Rails alone don't prevent. An update to one dependency
-  # comes as one pull request for all of these Gemfiles, not one each.
+  # releases of it are proposed. Dependabot only updates the lockfiles and
+  # never changes these Gemfiles, so their pins on one Rails version hold.
+  # Otherwise an update to another gem can bring a newer Rails with it: a
+  # minitest 6 update moved the Rails 7.2 Gemfile to Rails 8.1, past the
+  # ignores, because Rails 7.2 needs minitest 5. The ignores below stay as a
+  # second guard. An update to one dependency comes as one pull request for
+  # all of these Gemfiles, not one each.
   - package-ecosystem: bundler
     directories:
       - /gemfiles/rails_7.*
@@ -71,13 +74,20 @@ updates:
       interval: daily
     cooldown:
       default-days: 7
+    versioning-strategy: lockfile-only
     allow:
       - dependency-type: all
     groups:
       rails-gemfiles:
         group-by: dependency-name
     ignore:
+      - dependency-name: actionpack
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: actionview
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: activejob
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: activesupport
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: railties
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
@@ -96,6 +106,7 @@ updates:
       interval: daily
     cooldown:
       default-days: 7
+    versioning-strategy: lockfile-only
     allow:
       - dependency-type: all
     groups:
@@ -103,7 +114,13 @@ updates:
         update-types: [minor, patch]
         patterns: ["*"]
     ignore:
+      - dependency-name: actionpack
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: actionview
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: activejob
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: activesupport
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: railties
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
