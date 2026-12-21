@@ -36,6 +36,11 @@ updates:
         update-types: [minor, patch]
         patterns: ["*"]
         exclude-patterns: ["preact"]
+    ignore:
+      # typescript-eslint doesn't support TypeScript 7 yet:
+      # https://github.com/typescript-eslint/typescript-eslint/issues/10940
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
 
   # The main Gemfile. Its minor and patch updates come as one pull
   # request, and each major update as one of its own.
