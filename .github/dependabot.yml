@@ -18,7 +18,10 @@ updates:
 
   # The web UI's packages (web/package.json and web/bun.lock). Their minor
   # and patch updates come as one pull request, and each major update as one
-  # of its own.
+  # of its own. Preact's come apart from the rest: it is the one package
+  # that ends up in the committed build (lib/robin/web/dist), so its updates
+  # need a rebuild before they can merge. The rest only lint, type check or
+  # test the code, so their pull requests can merge on their own.
   - package-ecosystem: bun
     directory: /web
     schedule:
@@ -26,9 +29,13 @@ updates:
     cooldown:
       default-days: 7
     groups:
+      preact:
+        update-types: [minor, patch]
+        patterns: ["preact"]
       web:
         update-types: [minor, patch]
         patterns: ["*"]
+        exclude-patterns: ["preact"]
 
   # The main Gemfile. Its minor and patch updates come as one pull
   # request, and each major update as one of its own.
