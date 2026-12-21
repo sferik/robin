@@ -16,6 +16,18 @@ updates:
       actions:
         group-by: dependency-name
 
+  # The web UI's packages (web/package.json and web/bun.lock), all in one
+  # pull request.
+  - package-ecosystem: bun
+    directory: /web
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 7
+    groups:
+      web:
+        patterns: ["*"]
+
   # The main Gemfile.
   - package-ecosystem: bundler
     directory: /
