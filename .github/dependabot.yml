@@ -24,7 +24,8 @@ updates:
   # "rails" job): its Rails stays the version it tests, so only patch
   # releases of it are proposed. Rails 6.1 and 7.0 need Rack 2, so a major
   # release of Rack or rack-session would bring a newer Rails with it, which
-  # the ignores of Rails alone don't prevent.
+  # the ignores of Rails alone don't prevent. An update to one dependency
+  # comes as one pull request for all of these Gemfiles, not one each.
   - package-ecosystem: bundler
     directories:
       - /gemfiles/rails_7.*
@@ -33,6 +34,9 @@ updates:
       interval: daily
     cooldown:
       default-days: 7
+    groups:
+      rails-gemfiles:
+        group-by: dependency-name
     ignore:
       - dependency-name: activejob
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
