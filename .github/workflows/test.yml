@@ -26,7 +26,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        ruby: ["3.3", "3.4", "4.0", "ruby-head", "jruby-10.0", "jruby-10.1", "jruby-head", "truffleruby-head"]
+        ruby: ["3.3", "3.4", "4.0", "4.1", "ruby-head", "jruby-10.0", "jruby-10.1", "jruby-head", "truffleruby-head"]
         exclude:
           - { os: windows-latest, ruby: truffleruby-head } # (TruffleRuby has no Windows build)
           # GitHub runs only a few macOS jobs at once for the whole account, so
