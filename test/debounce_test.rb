@@ -315,8 +315,10 @@ class DebounceIntegrationTest < RobinTest
     ran = Queue.new
     DebouncedJob.define_method(:perform) { |*a| ran << a }
     Robin.server!
-    launcher = Robin::Launcher.new(config).run
+    # Push the whole burst before anything can run it: on a slow machine it
+    # can outlast the window, and a push after a run rightly runs again.
     Array.new(4) { Thread.new { 3.times { DebouncedJob.perform_async("y") } } }.each(&:join)
+    launcher = Robin::Launcher.new(config).run
 
     assert_equal ["y"], Timeout.timeout(5) { ran.pop }
     sleep 1
