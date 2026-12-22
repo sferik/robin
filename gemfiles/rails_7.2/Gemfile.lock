@@ -76,7 +76,7 @@ GEM
     ffi (1.17.4-x86_64-linux-musl)
     fiddle (1.1.9)
     fileutils (1.8.2)
-    globalid (1.4.0)
+    globalid (1.5.0)
       activesupport (>= 6.1)
     i18n (1.15.2)
       concurrent-ruby (~> 1.0)
@@ -369,7 +369,7 @@ CHECKSUMS
   ffi (1.17.4-x86_64-linux-musl) sha256=3fdf9888483de005f8ef8d1cf2d3b20d86626af206cbf780f6a6a12439a9c49e
   fiddle (1.1.9) sha256=1caf25cf1d98005b30de44dc6a5f9db7b3bc599e880a30596b9ecdc1376904e2
   fileutils (1.8.2) sha256=351a01fb4870db69bb9a8d8d5ab816680d859724b80eb026f31ddd48057e5a4a
-  globalid (1.4.0) sha256=037f12fbf1d9d7a014d501c2d5c77356fd4ddd96d7a7991d6700bba96706f427
+  globalid (1.5.0) sha256=2b38ddb12f0765feba4a38b71032d8917ee341aaec0931f5d362eb5b192de4a3
   i18n (1.15.2) sha256=00f9eb62412fe593b2a65a97daa75300d37abb8f7202ec748e94b6d46a9dd1b5
   io-console (0.9.6) sha256=1df4aee1622ab6666cd0a5ae5ad9ccc77bddd32d6c3a325fa452011ef1e4b9c1
   irb (1.19.0) sha256=55ee56acbdd6c9fe06a2e6909f46a24e5c41f45f16906bab04e8049cf46f1d27
