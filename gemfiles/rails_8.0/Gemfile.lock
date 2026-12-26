@@ -148,7 +148,7 @@ GEM
       opentelemetry-common (~> 0.20)
       opentelemetry-registry (~> 0.2)
       opentelemetry-semantic_conventions
-    opentelemetry-semantic_conventions (1.45.0)
+    opentelemetry-semantic_conventions (1.46.0)
       opentelemetry-api (~> 1.0)
     parallel (2.3.0)
     parser (3.3.14.0)
@@ -397,7 +397,7 @@ CHECKSUMS
   opentelemetry-common (0.25.2) sha256=c035d44987789356fe8feeeb870708b44fe7564ffc032dec7200c39da92a911d
   opentelemetry-registry (0.6.3) sha256=568fa8eaea94394f29f4fce3f0339ab10c3bf6d6c8beed6b3cfee6fd37fcc608
   opentelemetry-sdk (1.14.0) sha256=a061a280a5a2f787e6832ce202a8e6d12c20711aecc84fa0d7f1093a905c6c8e
-  opentelemetry-semantic_conventions (1.45.0) sha256=f6a5b5187d3421e125576692be2a1cfd510d07a9abff81a1e71c67dc1a835cb5
+  opentelemetry-semantic_conventions (1.46.0) sha256=1bd54ceec56452df46b84d5c6ced6c470be7a43caef1f1d53d9d41a157f3004c
   parallel (2.3.0) sha256=f75a3e904101ce6a1ccb6b8dc800cbafd42166d83330192438dcf29395167a6f
   parser (3.3.14.0) sha256=62f8f76af7b919425ee2d811880e9dcb8011ab40bfd59970dfb583141697e58f
   pp (0.6.4) sha256=dfcb0fce700c41456265922884f9fe195d7fbb0674a3578e6c0f69588e82b570
