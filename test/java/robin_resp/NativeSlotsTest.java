@@ -74,7 +74,7 @@ class NativeSlotsTest {
   void threadRaiseInterruptsAWaitingTake() {
     check(
         "2.times { $slots.take(1) }; w = Thread.new { $slots.take(30) };"
-            + " w.report_on_exception = false; sleep 0.05; w.raise('stop waiting');"
+            + " w.report_on_exception = false; Thread.pass until w.stop?; w.raise('stop waiting');"
             + " (begin; w.value; rescue => e; e.message; end) == 'stop waiting'");
     eval("$slots.release");
     assertEquals(":create", take(0), "the interrupted take took no slot");
@@ -130,8 +130,9 @@ class NativeSlotsTest {
   @Test
   void threadWakeupKeepsATakeWaiting() {
     check(
-        "2.times { $slots.take(1) }; w = Thread.new { $slots.take(5) }; sleep 0.05; w.wakeup;"
-            + " sleep 0.05; alive = w.alive?; $slots.put(:a, 1.0); alive && w.value == :a");
+        "2.times { $slots.take(1) }; w = Thread.new { $slots.take(5) }; Thread.pass until w.stop?;"
+            + " w.wakeup; sleep 0.05; alive = w.alive?; $slots.put(:a, 1.0);"
+            + " alive && w.value == :a");
   }
 
   @Test

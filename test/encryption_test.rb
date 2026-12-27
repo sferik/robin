@@ -244,7 +244,7 @@ class EncryptionIntegrationTest < RobinTest
     eventually { Robin::RetrySet.new.size == 1 }
     raw = redis("ZRANGE", "#{key_prefix_for_test}retry", 0, -1).first
 
-    refute_includes raw, "4111"
+    refute_includes raw, "4111111111111111" # (a timestamp may hold "4111")
     assert_includes raw, "declined"
   ensure
     launcher&.stop
