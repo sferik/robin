@@ -69,10 +69,11 @@ class NativeIOTest {
 
   @Test
   void waitsForTheReply() {
-    eval("Thread.new { sleep 0.05; $theirs.write(\":1\\r\\n\") }");
+    eval(
+        "t = Thread.current;"
+            + " Thread.new { Thread.pass until t.stop?; $theirs.write(\":1\\r\\n\") }");
     RubyString buf = RubyString.newEmptyBinaryString(RUBY);
-    double took = seconds(() -> assertEquals("4", fill(buf, 2).inspect().toString()));
-    assertTrue(took >= 0.04, "took " + took);
+    assertEquals("4", fill(buf, 2).inspect().toString());
     assertEquals(":1\r\n", buf.toString());
   }
 
@@ -176,8 +177,9 @@ class NativeIOTest {
   void otherInterruptionsKeepWaiting() {
     check(
         "w = Thread.new { buf = ''.b; Robin::Redis::NativeIO.fill($ours, buf, 5) && buf };"
-            + " Thread.pass until w.stop?; w.wakeup; sleep 0.1; alive = w.alive?;"
-            + " $theirs.write(\"+late\\r\\n\"); alive && w.value == \"+late\\r\\n\"");
+            + " Thread.pass until w.stop?; w.wakeup; Thread.pass until w.stop?;"
+            + " alive = w.alive?; $theirs.write(\"+late\\r\\n\");"
+            + " alive && w.value == \"+late\\r\\n\"");
   }
 
   @Test

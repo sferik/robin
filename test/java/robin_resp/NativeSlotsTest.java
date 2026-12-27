@@ -65,7 +65,7 @@ class NativeSlotsTest {
   @Test
   void aWaitingTakeIsWokenByAReturn() {
     check(
-        "2.times { $slots.take(1) }; w = Thread.new { $slots.take(5) }; sleep 0.05;"
+        "2.times { $slots.take(1) }; w = Thread.new { $slots.take(5) }; Thread.pass until w.stop?;"
             + " t = Process.clock_gettime(Process::CLOCK_MONOTONIC); $slots.put(:a, 1.0);"
             + " w.value == :a && Process.clock_gettime(Process::CLOCK_MONOTONIC) - t < 2");
   }
@@ -102,8 +102,9 @@ class NativeSlotsTest {
   @Test
   void addWakesEveryWaitingTake() {
     check(
-        "2.times { $slots.take(1) }; ws = Array.new(2) { Thread.new { $slots.take(5) } }; sleep"
-            + " 0.05; t = Process.clock_gettime(Process::CLOCK_MONOTONIC); $slots.add(2);"
+        "2.times { $slots.take(1) }; ws = Array.new(2) { Thread.new { $slots.take(5) } };"
+            + " Thread.pass until ws.all?(&:stop?);"
+            + " t = Process.clock_gettime(Process::CLOCK_MONOTONIC); $slots.add(2);"
             + " ws.map(&:value) == [:create, :create] &&"
             + " Process.clock_gettime(Process::CLOCK_MONOTONIC) - t < 2");
   }
@@ -131,7 +132,7 @@ class NativeSlotsTest {
   void threadWakeupKeepsATakeWaiting() {
     check(
         "2.times { $slots.take(1) }; w = Thread.new { $slots.take(5) }; Thread.pass until w.stop?;"
-            + " w.wakeup; sleep 0.05; alive = w.alive?; $slots.put(:a, 1.0);"
+            + " w.wakeup; Thread.pass until w.stop?; alive = w.alive?; $slots.put(:a, 1.0);"
             + " alive && w.value == :a");
   }
 
