@@ -151,7 +151,8 @@ class BatchUnitTest < RobinTest
     b.on(:complete, Callbacks, "who" => "d")
     b.jobs { AlwaysFails.perform_async }
     run_server do
-      eventually { Log.events.any? { |e| e[0] == :death } }
+      # Separate jobs, which can finish in either order
+      eventually { %i[complete death].all? { |event| Log.events.any? { |e| e[0] == event } } }
     end
 
     assert_predicate b.status, :dead?

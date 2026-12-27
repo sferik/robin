@@ -663,9 +663,9 @@ class SwarmUnitTest < RobinTest
   def test_watch_parent_polls_while_the_parent_lives
     os = FakeOS.new(self)
     thread = Robin::Swarm.watch_parent(Process.ppid, os: os, interval: 7)
-    sleep 0.05
+    eventually { os.thread_sleeps.any? && thread.status == "sleep" }
 
-    assert_equal "sleep", thread.status
+    assert_equal [7], os.thread_sleeps
     assert_empty os.kills
   ensure
     thread&.kill
