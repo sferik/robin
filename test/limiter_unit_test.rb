@@ -664,8 +664,8 @@ class LimiterUnitTest < RobinTest
 
   def test_via_sends_limiter_calls_to_another_redis
     with_shard do |other|
-      l = Robin::Limiter.bucket("v", 1, 60, wait_timeout: 0, config: config)
-      bucket = key("lmtr", "v", "b", Robin.now_ms / 60_000)
+      l = at(Robin::Limiter.bucket("v", 1, 60, wait_timeout: 0, config: config), NOW)
+      bucket = key("lmtr", "v", "b", NOW / 60_000)
 
       assert_nil Robin::Limiter.current_pool
       Robin::Limiter.via(other) do
