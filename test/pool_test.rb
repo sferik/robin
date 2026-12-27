@@ -4,6 +4,8 @@ require_relative "test_helper"
 require "timeout"
 
 class PoolTest < Minitest::Test
+  include TimeTestHelpers
+
   cover "Robin::Redis::Pool*"
 
   Pool = Robin::Redis::Pool
@@ -60,16 +62,6 @@ class PoolTest < Minitest::Test
   def pool(size: 2, timeout: 1, **)
     @made = []
     Pool.new(size: size, timeout: timeout, **) { FakeConn.new(@made.size).tap { |c| @made << c } }
-  end
-
-  # Runs the block with a controllable monotonic clock.
-  def with_clock
-    clock = [100.0]
-    original = Process.method(:clock_gettime)
-    Process.define_singleton_method(:clock_gettime) { |*args| (args == [Process::CLOCK_MONOTONIC]) ? clock.first : original.call(*args) }
-    yield clock
-  ensure
-    Process.define_singleton_method(:clock_gettime, original)
   end
 
   def test_requires_a_factory
@@ -179,21 +171,18 @@ class PoolTest < Minitest::Test
 
   def test_waits_for_a_free_connection
     p = pool(size: 1, timeout: 3)
-    held = Thread::Queue.new
-    thread = Thread.new do
-      p.with do |c|
-        held << c
-        sleep 0.1
-      end
-    end
-    taken(held)
+    hold(p, 1)
+    waiter = Thread.new { p.with(&:id) }
+    until_asleep(waiter)
     start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    release_held
 
-    assert_equal 0, Timeout.timeout(5) { p.with(&:id) }
+    assert_equal 0, Timeout.timeout(5) { waiter.value }
     # Woken by the checkin, not by the timeout.
     # (Woken, not left to wait out the pool's 3 s timeout.)
     assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - start, :<, 2.5
-    thread.join
+  ensure
+    release_held
   end
 
   def test_reuses_the_most_recently_returned_connection
@@ -355,7 +344,7 @@ class PoolTest < Minitest::Test
     p = pool(size: 1, timeout: 3)
     hold(p, 1)
     waiter = Thread.new { p.with(&:id) }
-    sleep 0.05
+    until_asleep(waiter)
     start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     p.grow(2)
 

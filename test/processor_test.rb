@@ -1021,21 +1021,23 @@ class ProcessorTest < RobinTest
   def test_kill_while_fetching_waits_for_the_fetch_then_stops
     entered = Queue.new
     release = Queue.new
+    fetched = false
     fetcher = scripted do |_n|
       entered << true
       release.pop # stands in for a blocking BLMOVE
+      fetched = true
       nil
     end
     proc = processor(fetcher)
     proc.start(0)
     entered.pop
     proc.kill
-    sleep 0.05
 
-    assert_predicate proc, :alive?, "the fetch must not be interrupted"
+    assert_predicate proc, :alive?
     release << true
     proc.thread.join(2)
 
+    assert fetched, "the fetch must not be interrupted"
     refute_predicate proc, :alive?
     assert_equal [:stopped, proc], @manager.events.last
     assert_equal 1, fetcher.slots.size
@@ -1045,7 +1047,7 @@ class ProcessorTest < RobinTest
     proc = processor(scripted { raise Robin::Redis::ConnectionError, "down" })
     proc.instance_variable_set(:@backoff, 30) # the next backoff sleep is a minute
     proc.start(0)
-    sleep 0.05
+    until_asleep(proc.thread)
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     proc.kill
     proc.thread.join(2)
@@ -1057,7 +1059,7 @@ class ProcessorTest < RobinTest
   def test_kill_interrupts_a_sleep
     proc = processor(scripted { nil })
     proc.start(30) # e.g. a respawn delay
-    sleep 0.05
+    until_asleep(proc.thread)
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     proc.kill
     proc.thread.join(2)

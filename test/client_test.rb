@@ -159,14 +159,6 @@ class ClientTest < RobinTest
     assert_equal [[2]], queue_items.map { |item| item.fetch("args") }
   end
 
-  def with_now(ms)
-    original = Robin.method(:now_ms)
-    Robin.define_singleton_method(:now_ms) { ms }
-    yield
-  ensure
-    Robin.define_singleton_method(:now_ms, original)
-  end
-
   def halting_middleware(&decide)
     Class.new do
       define_method(:call) { |_klass, payload, _queue, _redis, &blk| decide.call(payload) ? blk.call : nil }
