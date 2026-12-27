@@ -166,7 +166,7 @@ class NativeIOTest {
   void threadRaiseInterruptsTheWait() {
     check(
         "w = Thread.new { Robin::Redis::NativeIO.fill($ours, ''.b, 30) };"
-            + " w.report_on_exception = false; sleep 0.1;"
+            + " w.report_on_exception = false; Thread.pass until w.stop?;"
             + " t = Process.clock_gettime(Process::CLOCK_MONOTONIC); w.raise('stop waiting');"
             + " msg = begin; w.value; rescue => e; e.message; end;"
             + " msg == 'stop waiting' && Process.clock_gettime(Process::CLOCK_MONOTONIC) - t < 5");
@@ -176,7 +176,7 @@ class NativeIOTest {
   void otherInterruptionsKeepWaiting() {
     check(
         "w = Thread.new { buf = ''.b; Robin::Redis::NativeIO.fill($ours, buf, 5) && buf };"
-            + " sleep 0.1; w.wakeup; sleep 0.1; alive = w.alive?;"
+            + " Thread.pass until w.stop?; w.wakeup; sleep 0.1; alive = w.alive?;"
             + " $theirs.write(\"+late\\r\\n\"); alive && w.value == \"+late\\r\\n\"");
   }
 
