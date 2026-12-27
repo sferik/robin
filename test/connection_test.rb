@@ -74,6 +74,9 @@ class ConnectionTestCase < Minitest::Test
 
   def sock(conn = @conn) = conn.instance_variable_get(:@sock)
 
+  # Waits until the end of the stream reaches +conn+'s socket.
+  def until_closed(conn) = sock(conn).wait_readable(5) || flunk("the server never closed the connection")
+
   # Gives +conn+ a socket (read by Ruby, not the C extension).
   def give(conn, socket) = conn.instance_variable_set(:@sock, socket)
 
@@ -843,7 +846,7 @@ class ConnectionTest < ConnectionTestCase
     conn = connect(srv)
 
     assert_equal "bye", conn.call("BYE")
-    sleep 0.05
+    until_closed(conn)
 
     assert_equal "c1", conn.call("PING")
     assert_raises(Robin::Redis::ConnectionError) { conn.call("DROP") }
@@ -1218,7 +1221,7 @@ class ConnectionTest < ConnectionTestCase
     conn = connect(srv)
 
     assert_equal "bye", conn.call("BYE")
-    sleep 0.05
+    until_closed(conn)
 
     assert_match(/\Ac\d\z/, conn.call("PING"))
     assert_equal 2, srv.connections

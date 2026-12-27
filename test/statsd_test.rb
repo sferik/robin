@@ -4,6 +4,8 @@ require_relative "test_helper"
 require "socket"
 
 class StatsdTest < Minitest::Test
+  include TimeTestHelpers
+
   cover "Robin::Statsd*"
 
   def setup
@@ -178,7 +180,7 @@ class StatsdTest < Minitest::Test
     end
     locked.pop
     closer = Thread.new { s.close }
-    sleep 0.05
+    until_asleep(closer)
 
     refute_predicate socket, :closed?
     release << true

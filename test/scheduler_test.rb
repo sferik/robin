@@ -275,23 +275,22 @@ class SchedulerTest < RobinTest
   end
 
   def test_stop_waits_at_most_two_seconds_for_the_thread
-    release = Queue.new
-    @scheduler.define_singleton_method(:sleep_for) { |_s| release.pop }
-    @scheduler.start
-    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    waits = []
+    thread = Object.new
+    thread.define_singleton_method(:join) { |seconds| waits << seconds }
+    @scheduler.instance_variable_set(:@thread, thread)
     @scheduler.stop
-    elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
-    release << true
 
-    # Two seconds, not less; a slow machine may take longer to get back.
-    assert_includes 1.6..3.5, elapsed
+    assert_equal [2], waits
+  ensure
+    @scheduler.instance_variable_set(:@thread, nil)
   end
 
   def test_stop_wakes_a_sleeping_thread
     config.poll_interval = 30
     @scheduler.start
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    sleep 0.05
+    until_asleep(@scheduler.instance_variable_get(:@thread))
     @scheduler.stop
 
     assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 1.5
@@ -312,7 +311,7 @@ class SchedulerTest < RobinTest
     cond = @scheduler.instance_variable_get(:@cond)
     mutex.lock
     stopper = Thread.new { @scheduler.stop }
-    sleep 0.05
+    until_asleep(stopper)
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     cond.wait(mutex, 3)
     elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started

@@ -11,6 +11,9 @@ class ExpiryTest < RobinTest
     def perform = RAN << jid
   end
 
+  # Pushes an Expiring job a second ago, so it has expired by now.
+  def push_expired = with_now(Robin.now_ms - 1_000) { Expiring.perform_async }
+
   def test_payload_gets_expires_at
     Expiring.perform_async
     item = Robin::Queue.new("default").first.item
@@ -43,12 +46,12 @@ class ExpiryTest < RobinTest
     config.concurrency = 1
     config.heartbeat_interval = 0.2
     Expiring::RAN.clear
-    Expiring.perform_async
+    push_expired
     fresh = Expiring.set(expires_in: 60).perform_async
-    sleep 0.1
     launcher = Robin::Launcher.new(config).run
-    eventually { Robin::Queue.new("default").size == 0 && Expiring::RAN.any? }
-    sleep 0.1
+    # The one worker takes the expired job first, so it's been skipped (or
+    # wrongly run) by the time the fresh one has run.
+    eventually { Expiring::RAN.include?(fresh) }
     launcher.stop
     launcher = nil
 
@@ -61,8 +64,7 @@ class ExpiryTest < RobinTest
 
   def test_expired_batch_job_counts_as_done
     b = Robin::Batch.new
-    b.jobs { Expiring.perform_async }
-    sleep 0.1
+    b.jobs { push_expired }
     payload = Robin::Queue.new("default").first.item
     mw = Robin::Expiry::ServerMiddleware.new
     mw.config = config

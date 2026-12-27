@@ -419,7 +419,7 @@ class LauncherTest < RobinTest
       thread = nil
       mutex.synchronize do
         thread = reporting_thread(report)
-        sleep 0.01 until thread.status == "sleep" || !thread.alive?
+        until_asleep(thread)
 
         assert_equal "sleep", thread.status
       end
@@ -1073,7 +1073,7 @@ class LauncherTest < RobinTest
   def test_dump_threads
     t = Thread.new { sleep }
     t.name = "dumpme"
-    sleep 0.01 until t.status == "sleep"
+    until_asleep(t)
     logs = capture_logs
     @launcher.dump_threads
     t.kill
@@ -1887,7 +1887,7 @@ class LauncherTest < RobinTest
 
   def test_nap_sleeps_until_woken
     napper = Thread.new { @launcher.send(:nap, 30) }
-    sleep 0.05
+    until_asleep(napper)
 
     assert_predicate napper, :alive?
     @launcher.send(:wake_up)
@@ -2181,7 +2181,7 @@ class LauncherLifecycleTest < RobinTest
       m.define_singleton_method(:stop) { |_deadline, _hard_deadline| nil }
     end
     @launcher.run
-    sleep 0.01 until calls >= 2
+    eventually { calls >= 2 }
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     @launcher.stop
     elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
@@ -2224,7 +2224,7 @@ class LauncherLifecycleTest < RobinTest
     launcher = @launcher
     @launcher.define_singleton_method(:beat) { beats << launcher.stopping? }
     @launcher.run
-    sleep 0.01 until beats.size >= 2
+    eventually { beats.size >= 2 }
     @launcher.instance_variable_set(:@done, true)
     @launcher.instance_variable_get(:@heartbeat).join(1)
 
@@ -2468,7 +2468,7 @@ class LauncherLifecycleTest < RobinTest
       raise "beat #{calls}" if calls == 2
     end
     @launcher.run
-    sleep 0.01 until calls >= 4
+    eventually { calls >= 4 }
 
     assert_equal [["beat 2", {context: "heartbeat"}]], @errors.map { |e, c| [e.message, c] }
   ensure

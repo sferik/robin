@@ -5,6 +5,8 @@ require_relative "test_helper"
 # The pool's bookkeeping, the same for Robin::Redis::Pool::Slots and the
 # extension's Robin::Redis::NativeSlots (JRuby).
 module SlotsBehavior
+  include TimeTestHelpers
+
   def slots(size = 2) = @slots ||= slots_class.new(size)
 
   def test_creates_until_full_then_waits
@@ -52,7 +54,7 @@ module SlotsBehavior
   def test_a_waiting_take_is_woken_by_a_release
     2.times { slots.take(1) }
     waiter = Thread.new { slots.take(5) }
-    sleep 0.05
+    until_asleep(waiter)
     start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     slots.release
 
@@ -63,7 +65,7 @@ module SlotsBehavior
   def test_a_waiting_take_is_woken_by_a_return
     2.times { slots.take(1) }
     waiter = Thread.new { slots.take(5) }
-    sleep 0.05
+    until_asleep(waiter)
     start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     slots.put(:a, 1.0)
 
@@ -76,7 +78,7 @@ module SlotsBehavior
     2.times { slots.take(1) }
     waiter = Thread.new { slots.take(30) }
     waiter.report_on_exception = false
-    sleep 0.05
+    until_asleep(waiter)
     waiter.raise(RuntimeError, "stop waiting")
 
     assert_equal "stop waiting", assert_raises(RuntimeError) { waiter.value }.message
@@ -98,7 +100,7 @@ module SlotsBehavior
   def test_add_wakes_every_waiting_take
     2.times { slots.take(1) }
     waiters = Array.new(2) { Thread.new { slots.take(5) } }
-    sleep 0.05
+    until_asleep(*waiters)
     start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     slots.add(2)
 

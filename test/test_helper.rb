@@ -34,6 +34,7 @@ rescue LoadError
   end
 end
 
+require_relative "support/time"
 require_relative "support/roundtrips"
 Minitest::Test.include(RoundTrips::Assertions)
 
@@ -53,6 +54,8 @@ REDIS_URL = ENV.fetch("ROBIN_TEST_REDIS_URL", "redis://127.0.0.1:6379/15")
 TEST_REDIS = {url: REDIS_URL, connect_timeout: 5}.freeze
 
 module RobinTestHelpers
+  include TimeTestHelpers
+
   # Every process gets its own key prefix, so parallel test runs (and
   # mutant's forked workers) never see or clear each other's data.
   def key_prefix_for_test = "robintest:#{Process.pid}:"
@@ -126,18 +129,6 @@ module RobinTestHelpers
   def in_one_minute(margin: 5)
     left = 60 - (Time.now.to_f % 60)
     sleep left if left < margin
-  end
-
-  # Waits until the block returns truthy or fails after +timeout+.
-  def eventually(timeout: 30)
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
-    loop do
-      result = yield
-      return result if result
-      flunk "condition not met within #{timeout}s" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
-
-      sleep 0.02
-    end
   end
 end
 

@@ -147,7 +147,7 @@ class ManagerTest < RobinTest
     thread = nil
     with_mutex_held do
       thread = Thread.new(&)
-      sleep 0.01 until thread.status == "sleep" || !thread.alive?
+      until_asleep(thread)
 
       assert_equal "sleep", thread.status
     end

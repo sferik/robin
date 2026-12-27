@@ -200,8 +200,7 @@ class PeriodicUnitTest < RobinTest
     claim = key(ids.first, "t", Time.utc(2027, 1, 1).to_i * 1000)
 
     assert_includes 3_067_196..3_067_200, redis("TTL", claim) # 28.5 days + a week
-    redis("EXPIRE", claim, 1) # as it would be, a week on, with a week's TTL
-    sleep 1.1
+    redis("DEL", claim) # as it would have expired, a week on, with a week's TTL
 
     assert_equal 1, periodic.tick(config, entries, crons, now + 8 * 86_400).size, "without the claim it runs again"
   end

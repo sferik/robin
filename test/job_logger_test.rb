@@ -145,11 +145,11 @@ class JobLoggerTest < RobinTest
     logger = Logger.new(io)
     logger.formatter = ->(_sev, _t, _p, msg) { "#{msg} #{Robin::Context.current[:elapsed]}\n" }
     config.logger = logger
-    Robin::JobLogger.new(config).call({"class" => "A"}) { sleep 0.02 }
-    elapsed = io.string.lines.last.split.last.to_f
+    with_clock do |clock|
+      Robin::JobLogger.new(config).call({"class" => "A"}) { clock[0] += 1.25 }
+    end
 
-    assert_operator elapsed, :>=, 0.02
-    assert_operator elapsed, :<, 1
+    assert_equal "1.250", io.string.split.last
   end
 
   def test_call_logs_fail_and_reraises
