@@ -125,10 +125,15 @@ module RobinTestHelpers
 
   # Waits for the next minute when fewer than +margin+ seconds are left of
   # this one, so a test that writes this minute's metrics and reads them
-  # back as the latest does both in the same minute.
+  # back as the latest does both in the same minute. (It sleeps again if
+  # it wakes before the minute turns, as sleep can end a little early.)
   def in_one_minute(margin: 5)
-    left = 60 - (Time.now.to_f % 60)
-    sleep left if left < margin
+    turn = Time.at(((Time.now.to_i / 60) + 1) * 60)
+    return if turn - Time.now >= margin
+
+    while (left = turn - Time.now).positive?
+      sleep left
+    end
   end
 end
 
