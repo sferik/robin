@@ -32,31 +32,20 @@ jobs:
           gem build robin.gemspec
 
   # The RBS signatures (sig/) and Steep's strict check of lib/ against them
-  # (rake steep). Steep runs on CRuby only.
+  # (rake steep). Steep runs on CRuby only. Ruby's development version runs
+  # nightly instead (see nightly.yml).
   types:
     name: Types (Ruby ${{ matrix.ruby }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        ruby: ["3.3", "3.4", "4.0", "4.1", "head"]
-    # Ruby's development version gets an early look, but can't fail the
-    # build: its steps may fail (continue-on-error on each, not the job,
-    # so the job still passes, with a warning, rather than showing as a
-    # failed check).
+        ruby: ["3.3", "3.4", "4.0", "4.1"]
     steps:
       - uses: actions/checkout@v7
-      - id: ruby
-        uses: ruby/setup-ruby@v1
-        continue-on-error: ${{ matrix.ruby == 'head' }}
+      - uses: ruby/setup-ruby@v1
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
-      - id: steep
-        name: RBS and Steep
-        if: steps.ruby.outcome == 'success'
-        continue-on-error: ${{ matrix.ruby == 'head' }}
+      - name: RBS and Steep
         run: bundle exec rake steep
-      - name: Note an advisory failure
-        if: steps.ruby.outcome == 'failure' || steps.steep.outcome == 'failure'
-        run: echo "::warning title=Ruby ${{ matrix.ruby }} (advisory)::The type check failed on Ruby ${{ matrix.ruby }}, a development version"
