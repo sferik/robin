@@ -32,10 +32,10 @@ gem "simplecov", ">= 1.3"
 gem "opentelemetry-sdk"
 
 # Duel (`rake perf`) and its plugins, which run on Ruby 3.3 and later.
-gem "duel", "~> 0.4.0"
-gem "duel-redis", "~> 0.4.0"
-gem "duel-gvl", "~> 0.4.0"
-gem "duel-retained", "~> 0.4.0"
+gem "duel", "~> 0.5.0"
+gem "duel-redis", "~> 0.5.0"
+gem "duel-gvl", "~> 0.5.0"
+gem "duel-retained", "~> 0.5.0"
 
 platforms :mri do
   gem "mutant-minitest"
