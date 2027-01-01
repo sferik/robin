@@ -1095,6 +1095,25 @@ class LauncherTest < RobinTest
     end
   end
 
+  # TruffleRuby wakes the other threads as it takes one's backtrace.
+  def test_dump_threads_reads_every_status_before_any_backtrace
+    fake = Struct.new(:name, :status, :others) do
+      def backtrace
+        others.each { |t| t.status = "run" }
+        ["a:1"]
+      end
+    end
+    first = fake.new("t1", "sleep", [])
+    second = fake.new("t2", "sleep", [first])
+    first.others << second
+    stub_method(Thread, :list, -> { [first, second] }) do
+      logs = capture_logs
+      @launcher.dump_threads
+
+      assert_equal "WARN: Thread t1 (sleep)\nWARN: a:1\nWARN: Thread t2 (sleep)\nWARN: a:1\n", logs.string
+    end
+  end
+
   def test_dump_threads_without_backtrace
     dead = Thread.new { nil }.tap(&:join)
     stub_method(Thread, :list, -> { [dead] }) do
