@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On TruffleRuby, a thread dump shows sleeping threads as sleeping. It
+  showed some of them as running.
+
 ## [0.3.0] - 2026-12-06
 
 ### Changed

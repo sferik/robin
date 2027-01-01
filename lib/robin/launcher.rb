@@ -419,8 +419,10 @@ module Robin
     end
 
     def dump_threads
-      Thread.list.each do |t|
-        config.logger.warn("Thread #{t.name || t.object_id} (#{t.status})")
+      # Every status first: on TruffleRuby, a thread's backtrace wakes the
+      # others for a moment, and they'd show as running.
+      Thread.list.to_h { |t| [t, t.status] }.each do |t, status|
+        config.logger.warn("Thread #{t.name || t.object_id} (#{status})")
         config.logger.warn((t.backtrace || ["<no backtrace>"]).join("\n"))
       end
     end
